@@ -1,0 +1,38 @@
+# Job Update Bot settings. Edit freely; changes apply on the next run.
+
+max_jobs_per_post: 8          # jobs per category per run; extras go out next run
+delay_between_posts_sec: 5
+post_on_first_run: false      # false = first run only remembers current jobs (avoids flooding the channel)
+
+footer: "🔔 Follow this channel for more job updates. Always verify details on the official site before applying."
+
+categories:
+  - name: "Government Job Updates"
+    emoji: "🏛️"
+    sources:
+      - name: FreeJobAlert
+        type: rss
+        url: https://www.freejobalert.com/feed/
+    # include: ["SSC", "Railway", "Bank", "UPSC"]   # uncomment to only post these
+    exclude: ["Result", "Answer Key", "Admit Card"]
+
+  - name: "Tech / Private Jobs (India)"
+    emoji: "💻"
+    sources:
+      - name: Adzuna India           # needs free ADZUNA_APP_ID / ADZUNA_APP_KEY, otherwise skipped
+        type: adzuna
+        country: in
+        queries: ["software developer", "data analyst", "fresher"]
+
+  - name: "Remote Jobs"
+    emoji: "🌍"
+    sources:
+      - name: RemoteOK
+        type: remoteok
+      - name: We Work Remotely (programming)
+        type: rss
+        url: https://weworkremotely.com/categories/remote-programming-jobs.rss
+        split_company: true
+    # Only post remote jobs open to India / worldwide:
+    include: []
+    exclude: ["US Only", "USA Only", "Canada Only", "UK Only", "Europe Only", "EU Only"]
