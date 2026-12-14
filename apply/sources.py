@@ -17,6 +17,19 @@ def text(s, limit=None):
     return s[:limit] if limit else s
 
 
+def _ts(v):
+    """ISO date or epoch-ms -> epoch seconds (0 if unknown)."""
+    from datetime import datetime
+    if not v:
+        return 0
+    if isinstance(v, (int, float)):
+        return int(v / 1000) if v > 1e11 else int(v)
+    try:
+        return int(datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp())
+    except Exception:
+        return 0
+
+
 def remoteok(cfg):
     r = requests.get("https://remoteok.com/api", headers=UA, timeout=TIMEOUT)
     r.raise_for_status()
@@ -60,6 +73,7 @@ def greenhouse(slug):
         "id": f"gh-{slug}-{j['id']}", "title": text(j.get("title")), "company": slug.title(),
         "location": text((j.get("location") or {}).get("name")), "link": j.get("absolute_url"),
         "description": text(j.get("content"), 6000), "source": "Greenhouse", "gh": [slug, j["id"]],
+        "posted_at": _ts(j.get("first_published") or j.get("updated_at")),
     } for j in r.json().get("jobs", [])]
 
 
@@ -75,6 +89,7 @@ def lever(slug):
             "location": text(cats.get("location")) + (" Remote" if j.get("workplaceType") == "remote" else ""),
             "link": j.get("hostedUrl"),
             "description": text((j.get("descriptionPlain") or "") + " " + lists, 6000), "source": "Lever",
+            "posted_at": _ts(j.get("createdAt")),
         })
     return out
 
@@ -89,6 +104,7 @@ def ashby(slug):
             "id": f"ashby-{slug}-{j.get('id')}", "title": text(j.get("title")), "company": slug.title(),
             "location": loc, "link": j.get("jobUrl"),
             "description": text(j.get("descriptionPlain") or j.get("descriptionHtml"), 6000), "source": "Ashby",
+            "posted_at": _ts(j.get("publishedAt") or j.get("updatedAt")),
         })
     return out
 

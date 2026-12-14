@@ -157,7 +157,8 @@ def fetch_boards(src):
                                       and not any(f in loc for f in FOREIGN)):
             continue
         out.append({"id": j["id"], "title": j["title"], "company": j["company"],
-                    "location": j.get("location") or "Remote", "link": j["link"], "tags": ""})
+                    "location": j.get("location") or "Remote", "link": j["link"], "tags": "",
+                    "recent": time.time() - (j.get("posted_at") or 0) < src.get("backfill_days", 4) * 86400})
     return out
 
 
@@ -269,6 +270,7 @@ def run():
     # ---- collect new jobs per category
     state = load_state()
     seeded = set(state.get("seeded_sources", []))
+    posted_ids = set(state.get("posted_ids", []))
     pending = []  # (cat, [jobs])
     for cat in cfg["categories"]:
         print(f"\n== {cat['name']}")
@@ -289,6 +291,11 @@ def run():
                 print(f"    (new source: saved {len(jobs)} existing jobs, will post only new ones)")
                 continue
             seeded.add(sname)
+            backfill = [j for j in jobs if j.get("recent") and j["id"] in seen and j["id"] not in posted_ids]
+            if backfill and not first_run:  # recent openings saved quietly earlier: share a few each post
+                for j in backfill[: src.get("backfill_per_post", 4)]:
+                    if matches(j, cat.get("include"), cat.get("exclude")):
+                        fresh[j["id"]] = j
             for j in jobs:
                 if not j.get("id") or not j.get("link") or j["id"] in seen or j["id"] in fresh:
                     continue
@@ -345,6 +352,8 @@ def run():
     for _, js in groups:
         for j in js:
             seen[j["id"]] = now
+            posted_ids.add(j["id"])
+    state["posted_ids"] = sorted(posted_ids)[-6000:]
 
     # don't let a huge backlog pile up: drop the oldest leftovers
     leftovers = [j for _, q in queues for j in q]
