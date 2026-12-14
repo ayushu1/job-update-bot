@@ -1,6 +1,6 @@
 # Job Update Bot for a WhatsApp Channel
 
-Every 30 minutes it checks job sources, picks out new listings and posts one digest per category to your WhatsApp Channel. It runs for free on GitHub Actions.
+Every 5 minutes it checks job sources, picks out new listings and posts one digest per category to your WhatsApp Channel. It runs for free on GitHub Actions.
 
 | Category | Source | Key needed? |
 |---|---|---|
@@ -26,7 +26,7 @@ Meta's official WhatsApp Business API **cannot post to Channels**. This bot uses
    - `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` (optional)
 7. **Start it.** Go to the Actions tab → *Job Update Bot* → **Run workflow**.
    - The **first run posts nothing on purpose.** It only memorises the current jobs so your channel isn't flooded with hundreds of old ones.
-   - Run it once more (or wait 30 minutes), and from then on only fresh jobs get posted.
+   - Run it once more (or wait 5 minutes), and from then on only fresh jobs get posted.
 
 ## Customising (`config.yaml`)
 - `include:` posts only jobs containing these words, e.g. `["SSC", "Railway", "Bank"]`
