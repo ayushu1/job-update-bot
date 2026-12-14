@@ -59,7 +59,7 @@ def greenhouse(slug):
     return [{
         "id": f"gh-{slug}-{j['id']}", "title": text(j.get("title")), "company": slug.title(),
         "location": text((j.get("location") or {}).get("name")), "link": j.get("absolute_url"),
-        "description": text(j.get("content"), 6000), "source": "Greenhouse",
+        "description": text(j.get("content"), 6000), "source": "Greenhouse", "gh": [slug, j["id"]],
     } for j in r.json().get("jobs", [])]
 
 

@@ -24,6 +24,7 @@ import yaml
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 import core  # noqa: E402
+import kit  # noqa: E402
 import resume as R  # noqa: E402
 import sources  # noqa: E402
 import tailor as T  # noqa: E402
@@ -71,12 +72,13 @@ def card(j, now_style=False):
         bits.append(f"<div style='color:#555'>📎 {html.escape(j['pdf_name'])}</div>")
     req = f" · asks {j['req_years']}+ yrs" if j.get("req_years") is not None else ""
     when = f" · found {j['found_at']}" if j.get("found_at") and not now_style else ""
+    kit_html = j.get("kit_html", "") if now_style else ""
     return (f"<div style='border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0'>"
             f"<div style='font-size:16px'><b>{html.escape(j['title'])}</b> — {html.escape(j['company'])}</div>"
             f"<div style='color:#666'>{html.escape(j.get('location') or '')} · score {j['score']}{req} · "
             f"{html.escape(j['source'])}{when}</div>{''.join(bits)}"
             f"<div style='margin-top:8px'><a href='{html.escape(j['link'])}' style='background:#2563eb;color:#fff;"
-            f"padding:6px 14px;border-radius:6px;text-decoration:none'>Apply →</a></div></div>")
+            f"padding:6px 14px;border-radius:6px;text-decoration:none'>Apply →</a></div>{kit_html}</div>")
 
 
 def send(subject, body, attachments=()):
@@ -152,6 +154,8 @@ def watch():
                 j["pdf_name"] = pdf.name
                 attachments.append(pdf)
                 today["tailored"] += 1
+                rows, cover, exact = kit.build(j, base_tex, original, years)
+                j["kit_html"] = kit.to_html(rows, cover, exact)
             except Exception as ex:
                 print(f"   tailoring failed ({str(ex)[:120]}), attaching your original resume")
                 pdf = OUT / "Ayush_Upadhyay_Resume.pdf"

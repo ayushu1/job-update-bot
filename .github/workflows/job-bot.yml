@@ -37,6 +37,7 @@ jobs:
         continue-on-error: true        # never blocks the channel posts
         env:
           RESUME_TEX: ${{ secrets.RESUME_TEX }}
+          APPLY_PROFILE: ${{ secrets.APPLY_PROFILE }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
