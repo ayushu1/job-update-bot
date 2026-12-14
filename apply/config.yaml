@@ -1,0 +1,49 @@
+# Personal job alerts (instant 'apply now' emails + 6 PM digest). Edit freely; changes apply on the next run.
+
+profile:
+  name: "Ayush Upadhyay"
+  career_start: "2023-06"        # experience is calculated from this date every day
+  # Job titles to look for (any match counts)
+  title_include: ["software engineer", "sde", "software developer", "frontend", "front-end", "front end",
+                  "full stack", "fullstack", "full-stack", "react", "web developer", "web engineer",
+                  "ui engineer", "mobile engineer", "javascript", "typescript", "product engineer"]
+  # Titles to always skip
+  title_exclude: ["staff", "principal", "director", "manager", "head of", "vp ", "architect", "intern",
+                  "qa ", "sdet", "test engineer", "data scientist", "machine learning", "devops",
+                  "sre", "site reliability", "android", "ios ", "java ", "golang", "embedded", ".net", "salesforce"]
+  # Your strongest skills (extra weight when a job mentions them)
+  core_skills: ["react", "typescript", "react native", "next.js", "node.js", "javascript", "redux", "rescript"]
+  # Places that count as a fit (job location must contain one of these, or be remote)
+  locations: ["india", "bengaluru", "bangalore", "indore", "hyderabad", "pune", "gurgaon", "gurugram",
+              "noida", "mumbai", "chennai", "delhi", "remote", "anywhere", "worldwide"]
+
+limits:
+  tailor_per_day: 20        # tailored resumes per day (Gemini free tier is comfortable with this)
+  tailor_per_run: 5         # max tailored resumes in one 5-minute check
+  min_score: 6              # skip weak matches (higher = fewer, better alerts)
+
+# Phrases that mark a job as offering visa sponsorship / relocation
+visa_keywords: ["visa sponsorship", "sponsor visa", "visa support", "relocation support", "relocation assistance",
+                "relocation package", "we sponsor", "sponsorship available", "will sponsor", "help with relocation"]
+
+sources:
+  remoteok:
+    enabled: true
+    tags: ["react", "typescript", "javascript", "frontend", "full stack", "react native", "node"]
+  weworkremotely:
+    feeds:
+      - https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss
+      - https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss
+  # Company career boards (public feeds). Wrong names are skipped and listed in your email so you can fix them.
+  greenhouse: ["postman", "phonepe", "groww", "razorpaysoftwareprivatelimited", "rubrik", "druva", "hackerrank",
+               "gitlab", "vercel", "remote", "deel", "doordash", "airbnb", "stripe", "cloudflare", "datadog"]
+  lever: ["cred", "meesho", "zeta", "paytm", "hevodata", "plivo", "spotify", "palantir"]
+  ashby: ["notion", "linear", "supabase", "posthog", "ramp", "replit"]
+  # Optional: needs free ADZUNA_APP_ID / ADZUNA_APP_KEY secrets
+  adzuna:
+    - {country: "in", what: "react developer"}
+    - {country: "in", what: "frontend engineer"}
+    - {country: "in", what: "software engineer react"}
+    - {country: "gb", what: "react developer visa sponsorship"}
+    - {country: "de", what: "frontend developer visa sponsorship"}
+    - {country: "nl", what: "react developer visa sponsorship"}
