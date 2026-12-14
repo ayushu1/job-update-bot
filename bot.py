@@ -192,8 +192,24 @@ def send_whatsapp(text):
         json={"to": channel, "body": text},
         timeout=TIMEOUT,
     )
+    print(f"  Whapi reply {r.status_code}: {r.text[:400]}")
     if r.status_code >= 300:
         raise RuntimeError(f"Whapi error {r.status_code}: {r.text[:300]}")
+    check_delivery(r, token)
+
+
+def check_delivery(r, token):
+    """Asks Whapi what happened to the post a few seconds later (sent / pending / failed)."""
+    try:
+        msg_id = (r.json().get("message") or {}).get("id") or r.json().get("id")
+        if not msg_id:
+            return
+        time.sleep(10)
+        s = requests.get(f"https://gate.whapi.cloud/messages/{msg_id}",
+                         headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT)
+        print(f"  Delivery check {s.status_code}: {s.text[:400]}")
+    except Exception as ex:
+        print(f"  (delivery check skipped: {ex})")
 
 
 # ---------- main ----------
