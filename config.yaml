@@ -23,6 +23,9 @@ categories:
   - name: "Tech / Private Jobs (India)"
     emoji: "💻"
     sources:
+      - name: Company career pages (India)
+        type: boards
+        scope: india
       - name: Adzuna India           # needs free ADZUNA_APP_ID / ADZUNA_APP_KEY, otherwise skipped
         type: adzuna
         country: in
@@ -31,6 +34,9 @@ categories:
   - name: "Remote Jobs"
     emoji: "🌍"
     sources:
+      - name: Company career pages (remote)
+        type: boards
+        scope: remote
       - name: RemoteOK
         type: remoteok
       - name: We Work Remotely (programming)

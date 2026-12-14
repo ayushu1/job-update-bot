@@ -122,7 +122,46 @@ def fetch_adzuna(src):
     return jobs
 
 
-FETCHERS = {"rss": fetch_rss, "remoteok": fetch_remoteok, "adzuna": fetch_adzuna}
+_BOARDS = None
+TECH_WORDS = ["engineer", "developer", "sde", "software", "frontend", "front-end", "backend", "back-end",
+              "full stack", "fullstack", "data", "analyst", "devops", "sre", "qa", "test", "android", "ios",
+              "mobile", "cloud", "security", "ml", "machine learning", "ai ", "product designer", "ui", "ux"]
+FOREIGN = ["united states", "usa", " us", "u.s.", "canada", "united kingdom", " uk", "europe", "emea", "germany",
+           "latam", "mexico", "brazil", "australia", "san francisco", "new york", "seattle", "london", "toronto",
+           "berlin", "amsterdam", "dublin", "paris", "americas", "singapore", "japan", "tokyo"]
+INDIA = ["india", "bengaluru", "bangalore", "hyderabad", "pune", "gurgaon", "gurugram", "noida", "mumbai",
+         "chennai", "delhi", "kolkata", "ahmedabad", "indore", "jaipur", "kochi", "chandigarh"]
+
+
+def fetch_boards(src):
+    """Company career boards (Greenhouse / Lever / Ashby) listed in apply/config.yaml."""
+    global _BOARDS
+    if _BOARDS is None:
+        sys.path.insert(0, str(ROOT / "apply"))
+        import sources as S
+        acfg = yaml.safe_load((ROOT / "apply" / "config.yaml").read_text())
+        _BOARDS, _ = S.fetch_all(acfg)
+    scope = src.get("scope", "india")
+    out = []
+    for j in _BOARDS:
+        if j.get("source") not in ("Greenhouse", "Lever", "Ashby"):
+            continue
+        title, loc = j["title"].lower(), f" {(j.get('location') or '').lower()} "
+        if not any(w in f" {title} " for w in TECH_WORDS):
+            continue
+        is_india = any(c in loc for c in INDIA)
+        is_remote = "remote" in loc or "anywhere" in loc or "worldwide" in loc
+        if scope == "india" and not is_india:
+            continue
+        if scope == "remote" and not (is_remote and not is_india
+                                      and not any(f in loc for f in FOREIGN)):
+            continue
+        out.append({"id": j["id"], "title": j["title"], "company": j["company"],
+                    "location": j.get("location") or "Remote", "link": j["link"], "tags": ""})
+    return out
+
+
+FETCHERS = {"rss": fetch_rss, "remoteok": fetch_remoteok, "adzuna": fetch_adzuna, "boards": fetch_boards}
 
 
 # ---------- formatting ----------
@@ -212,6 +251,8 @@ def run():
     max_backlog = cfg.get("max_backlog", 60)
 
     # ---- collect new jobs per category
+    state = load_state()
+    seeded = set(state.get("seeded_sources", []))
     pending = []  # (cat, [jobs])
     for cat in cfg["categories"]:
         print(f"\n== {cat['name']}")
@@ -223,6 +264,15 @@ def run():
             except Exception as ex:  # one bad source shouldn't kill the run
                 print(f"  {src.get('name', src['type'])}: FAILED ({ex})")
                 continue
+            sname = src.get("name", src["type"])
+            if not first_run and sname not in seeded:  # new source: remember its current jobs, don't flood
+                for j in jobs:
+                    if j.get("id"):
+                        seen[j["id"]] = now
+                seeded.add(sname)
+                print(f"    (new source: saved {len(jobs)} existing jobs, will post only new ones)")
+                continue
+            seeded.add(sname)
             for j in jobs:
                 if not j.get("id") or not j.get("link") or j["id"] in seen or j["id"] in fresh:
                     continue
@@ -231,6 +281,9 @@ def run():
         print(f"  new matching: {len(fresh)}")
         pending.append((cat, list(fresh.values())))
 
+    state["seeded_sources"] = sorted(seeded)
+    STATE_PATH.write_text(json.dumps(state))
+    save_seen(seen)
     if first_run and not cfg.get("post_on_first_run", False):
         for _, jobs in pending:
             for j in jobs:
@@ -241,14 +294,14 @@ def run():
 
     total = sum(len(j) for _, j in pending)
     if not total:
+        save_seen(seen)
         print("\nNo new jobs. Nothing to post.")
         return
 
     # ---- free-plan budget: max posts per day + minimum gap
-    state = load_state()
     today = datetime.now(IST).strftime("%Y-%m-%d")
     if state.get("day") != today:
-        state = {"day": today, "posts": 0, "last_post": state.get("last_post", 0)}
+        state.update({"day": today, "posts": 0})
     mins_since = (now - state.get("last_post", 0)) / 60
     if state["posts"] >= max_per_day:
         print(f"\n{total} new jobs waiting, but today's limit of {max_per_day} posts is used. They'll go out tomorrow.")

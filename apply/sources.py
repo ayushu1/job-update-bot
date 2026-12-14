@@ -114,8 +114,30 @@ def adzuna(queries):
     return out
 
 
+CACHE = "/tmp/job_sources_cache.json"
+
+
 def fetch_all(cfg):
-    """Returns (jobs, problems). Problems are human-readable notes for the email."""
+    """Returns (jobs, problems). Cached for 10 minutes so the channel bot and personal alerts share one fetch."""
+    import json, time
+    try:
+        with open(CACHE) as f:
+            c = json.load(f)
+        if time.time() - c["at"] < 600:
+            print(f"  (using jobs fetched {int(time.time() - c['at'])}s ago)")
+            return c["jobs"], c["problems"]
+    except Exception:
+        pass
+    jobs, problems = _fetch_all(cfg)
+    try:
+        with open(CACHE, "w") as f:
+            json.dump({"at": time.time(), "jobs": jobs, "problems": problems}, f)
+    except Exception:
+        pass
+    return jobs, problems
+
+
+def _fetch_all(cfg):
     s = cfg["sources"]
     jobs, problems = [], []
 
