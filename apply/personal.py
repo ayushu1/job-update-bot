@@ -71,6 +71,9 @@ def card(j, now_style=False):
     if j.get("pdf_name"):
         bits.append(f"<div style='color:#555'>📎 {html.escape(j['pdf_name'])}</div>")
     req = f" · asks {j['req_years']}+ yrs" if j.get("req_years") is not None else ""
+    if j.get("posted_at"):
+        days = int((time.time() - j["posted_at"]) // 86400)
+        req += " · posted today" if days == 0 else f" · posted {days} day{'s' if days > 1 else ''} ago"
     when = f" · found {j['found_at']}" if j.get("found_at") and not now_style else ""
     kit_html = j.get("kit_html", "") if now_style else ""
     return (f"<div style='border:1px solid #ddd;border-radius:8px;padding:12px;margin:10px 0'>"
@@ -117,7 +120,10 @@ def watch():
         if j.get("id") and j.get("link") and j["id"] not in seen:
             fresh.setdefault((j["title"].lower(), j["company"].lower()), j)
     matches = []
+    max_age = lim.get("max_age_days", 7) * 86400
     for j in fresh.values():
+        if j.get("posted_at") and now - j["posted_at"] > max_age:
+            continue  # old opening
         s, _ = core.score_job(j, cfg, skills, years)
         if s is not None and s >= lim["min_score"]:
             matches.append(j)
@@ -190,7 +196,7 @@ def watch():
         body.append("<h3>Also relevant (today's tailoring limit reached)</h3>")
         body += [card(j, now_style=True) for j in links_only]
     keep = ["title", "company", "location", "link", "score", "source", "fit_reason", "missing", "req_years",
-            "bucket", "found_at"]
+            "bucket", "found_at", "posted_at"]
     today["jobs"] += [{k: j.get(k) for k in keep} for j in matches]
     save(TODAY, today)
     try:
@@ -204,7 +210,8 @@ def watch():
 
 def digest():
     today = load(TODAY, {"jobs": [], "tailored": 0, "day": ""})
-    jobs = today.get("jobs", [])
+    max_age = 7 * 86400
+    jobs = [j for j in today.get("jobs", []) if not j.get("posted_at") or time.time() - j["posted_at"] <= max_age]
     date = datetime.now(core.IST).strftime("%d %b %Y")
     groups = [("india", "🇮🇳 India"), ("remote", "🌍 Remote"), ("visa", "✈️ Visa sponsorship / relocation")]
     body = [f"<h2>📋 Today's job matches — {date}</h2>"]

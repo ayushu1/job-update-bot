@@ -25,7 +25,8 @@ profile:
 limits:
   tailor_per_day: 20        # tailored resumes per day (Gemini free tier is comfortable with this)
   tailor_per_run: 5         # max tailored resumes in one 5-minute check
-  min_score: 6              # skip weak matches (higher = fewer, better alerts)
+  min_score: 6
+  max_age_days: 7           # skip openings posted more than this many days ago              # skip weak matches (higher = fewer, better alerts)
 
 # Phrases that mark a job as offering visa sponsorship / relocation
 visa_keywords: ["visa sponsorship", "sponsor visa", "visa support", "relocation support", "relocation assistance",
