@@ -149,6 +149,9 @@ def fetch_boards(src):
         title, loc = j["title"].lower(), f" {(j.get('location') or '').lower()} "
         if not any(w in f" {title} " for w in TECH_WORDS):
             continue
+        age = time.time() - (j.get("posted_at") or time.time())
+        if age > src.get("backfill_days", 4) * 86400:  # only fresh openings in the channel
+            continue
         is_india = any(c in loc for c in INDIA)
         is_remote = "remote" in loc or "anywhere" in loc or "worldwide" in loc
         if scope == "india" and not is_india:

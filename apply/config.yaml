@@ -41,7 +41,7 @@ sources:
       - https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss
   # Company career boards (public feeds). Wrong names are skipped and listed in your email so you can fix them.
   greenhouse: ["databricks", "mongodb", "okta", "twilio", "coinbase", "elastic", "zscaler", "samsara",
-               "dropbox", "figma", "harness", "cohesity", "nutanix", "druva", "groww", "razorpaysoftwareprivatelimited", "rubrik", "druva", "hackerrank",
+               "dropbox", "figma", "harness", "cohesity", "nutanix", "druva", "groww", "razorpaysoftwareprivatelimited", "rubrik", "hackerrank",
                "gitlab", "vercel", "remote", "airbnb", "stripe", "cloudflare", "datadog"]
   lever: ["sharechat", "whatfix", "jupiter", "smallcase", "khatabook", "upstox", "cred", "meesho", "zeta", "paytm", "hevodata", "palantir"]
   ashby: ["rippling", "confluent", "zepto", "sarvam", "notion", "linear", "supabase", "posthog", "ramp", "replit"]
