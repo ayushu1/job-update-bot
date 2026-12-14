@@ -40,10 +40,11 @@ sources:
       - https://weworkremotely.com/categories/remote-front-end-programming-jobs.rss
       - https://weworkremotely.com/categories/remote-full-stack-programming-jobs.rss
   # Company career boards (public feeds). Wrong names are skipped and listed in your email so you can fix them.
-  greenhouse: ["groww", "razorpaysoftwareprivatelimited", "rubrik", "druva", "hackerrank",
+  greenhouse: ["databricks", "mongodb", "okta", "twilio", "coinbase", "elastic", "zscaler", "samsara",
+               "dropbox", "figma", "harness", "cohesity", "nutanix", "druva", "groww", "razorpaysoftwareprivatelimited", "rubrik", "druva", "hackerrank",
                "gitlab", "vercel", "remote", "airbnb", "stripe", "cloudflare", "datadog"]
-  lever: ["cred", "meesho", "zeta", "paytm", "hevodata", "palantir"]
-  ashby: ["notion", "linear", "supabase", "posthog", "ramp", "replit"]
+  lever: ["sharechat", "whatfix", "jupiter", "smallcase", "khatabook", "upstox", "cred", "meesho", "zeta", "paytm", "hevodata", "palantir"]
+  ashby: ["rippling", "confluent", "zepto", "sarvam", "notion", "linear", "supabase", "posthog", "ramp", "replit"]
   # Optional: needs free ADZUNA_APP_ID / ADZUNA_APP_KEY secrets
   adzuna:
     - {country: "in", what: "react developer"}
