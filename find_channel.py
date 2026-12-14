@@ -16,5 +16,11 @@ if not items:
     sys.exit(0)
 print("\n================ YOUR WHATSAPP CHANNELS ================")
 for n in items:
-    print(f"  Name: {n.get('name')}\n  ID:   {n.get('id')}   <-- copy this into WHATSAPP_CHANNEL\n")
+    role = n.get('role') or (n.get('viewer_metadata') or {}).get('role') or 'unknown'
+    can_post = str(role).lower() in ('owner', 'admin')
+    print(f"  Name: {n.get('name')}")
+    print(f"  ID:   {n.get('id')}")
+    print(f"  Your role: {role}   {'<-- you CAN post here' if can_post else '(bot cannot post here unless you are owner/admin)'}")
+    print("  Raw details:", {k: v for k, v in n.items() if k not in ('picture', 'preview', 'description')})
+    print()
 print("=========================================================")
