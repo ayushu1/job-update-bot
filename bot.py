@@ -189,7 +189,7 @@ def send_whatsapp(text):
     r = requests.post(
         "https://gate.whapi.cloud/messages/text",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-        json={"to": channel, "body": text},
+        json={"to": channel, "body": text, "no_link_preview": True},  # channels hide link-preview posts
         timeout=TIMEOUT,
     )
     print(f"  Whapi reply {r.status_code}: {r.text[:400]}")
