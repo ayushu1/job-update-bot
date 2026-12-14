@@ -137,11 +137,22 @@ def watch():
         matches = matches[:15]  # first run: best current openings only, no flood
     to_tailor, links_only = matches[:max(budget, 0)], matches[max(budget, 0):]
 
+    # save progress first, so a failed email never makes the bot redo (and re-spend) work
+    for j in matches:
+        seen[j["id"]] = now
+    save(SEEN, dict(sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:20000]))
+
+    started = time.time()
     attachments = []
     if to_tailor:
         ensure_latex()
         OUT.mkdir(exist_ok=True)
         for i, j in enumerate(to_tailor, 1):
+            if time.time() - started > 180:  # keep each 5-minute check short
+                print("   time budget used; the rest go as links this round")
+                links_only = to_tailor[i - 1:] + links_only
+                to_tailor = to_tailor[:i - 1]
+                break
             print(f"Tailoring {i}/{len(to_tailor)}: {j['title']} @ {j['company']}")
             try:
                 plan = T.tailor(j, original, base_tex, years) or {}
@@ -178,13 +189,15 @@ def watch():
     if links_only:
         body.append("<h3>Also relevant (today's tailoring limit reached)</h3>")
         body += [card(j, now_style=True) for j in links_only]
-    send(subject, "\n".join(body), attachments)
-
     keep = ["title", "company", "location", "link", "score", "source", "fit_reason", "missing", "req_years",
             "bucket", "found_at"]
     today["jobs"] += [{k: j.get(k) for k in keep} for j in matches]
     save(TODAY, today)
-    save(SEEN, dict(sorted(seen.items(), key=lambda kv: kv[1], reverse=True)[:20000]))
+    try:
+        send(subject, "\n".join(body), attachments)
+    except Exception as ex:
+        print(f"EMAIL FAILED: {ex}\nThese jobs are saved and will be in the 6 PM digest.")
+        raise
 
 
 # ---------------- 6 PM digest ----------------

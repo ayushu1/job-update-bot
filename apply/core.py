@@ -54,6 +54,9 @@ def score_job(job, cfg, skills, years):
     loc = (job["location"] or "").lower()
     visa = any(k in desc for k in cfg["visa_keywords"])
     loc_ok = any(l in loc for l in p["locations"]) or not loc
+    foreign = [f for f in p.get("foreign_only", []) if f in f" {loc} "]
+    if foreign and not any(w in loc for w in ("india", "worldwide", "anywhere", "apac", "asia", "global")):
+        loc_ok = False
     if not loc_ok and not visa:
         return None, "location"
 
@@ -134,15 +137,26 @@ def build_email(picked, extras, problems, years, tailored_ok):
 
 
 def send_email(subject, body_html, attachments):
-    user, pwd = os.environ["GMAIL_ADDRESS"], os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
+    user = os.environ["GMAIL_ADDRESS"].strip()
+    pwd = "".join(os.environ["GMAIL_APP_PASSWORD"].split())  # drop spaces / newlines from the pasted password
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subject, user, os.getenv("EMAIL_TO") or user
     msg.set_content("Open this email in HTML view to see your job matches.")
     msg.add_alternative(body_html, subtype="html")
     for path in attachments:
         msg.add_attachment(path.read_bytes(), maintype="application", subtype="pdf", filename=path.name)
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
-        s.login(user, pwd)
-        s.send_message(msg)
+    if len(pwd) != 16:
+        raise RuntimeError(f"GMAIL_APP_PASSWORD should be 16 letters, got {len(pwd)}. Make a new app password.")
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
+            s.login(user, pwd)
+            s.send_message(msg)
+    except smtplib.SMTPAuthenticationError:
+        raise RuntimeError("Gmail rejected the login: check GMAIL_ADDRESS and make a new GMAIL_APP_PASSWORD.")
+    except (smtplib.SMTPServerDisconnected, OSError):
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=60) as s:  # second route
+            s.starttls()
+            s.login(user, pwd)
+            s.send_message(msg)
 
 

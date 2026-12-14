@@ -26,7 +26,8 @@ import yaml
 ROOT = Path(__file__).parent
 CONFIG_PATH = ROOT / "config.yaml"
 SEEN_PATH = ROOT / "seen.json"
-UA = {"User-Agent": "Mozilla/5.0 (job-update-bot; +https://github.com)"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.8"}
 TIMEOUT = 30
 
 
@@ -52,7 +53,10 @@ def matches(job, include, exclude):
 # ---------- sources ----------
 
 def fetch_rss(src):
-    feed = feedparser.parse(src["url"], request_headers=UA)
+    r = requests.get(src["url"], headers=UA, timeout=TIMEOUT)
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code} (site may be blocking GitHub)")
+    feed = feedparser.parse(r.content)
     jobs = []
     for e in feed.entries:
         title = clean(e.get("title"))

@@ -6,7 +6,31 @@ import time
 
 import requests
 
-MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"]
+_MODELS = None
+
+
+def models(key):
+    """Asks Google which models this key can use; prefers Flash-Lite (biggest free quota), then Flash."""
+    global _MODELS
+    if _MODELS is None:
+        names = []
+        try:
+            r = requests.get("https://generativelanguage.googleapis.com/v1beta/models", params={"pageSize": 200},
+                             headers={"x-goog-api-key": key}, timeout=20)
+            for m in r.json().get("models", []):
+                n = m["name"].split("/")[-1]
+                if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in n \
+                        and not any(x in n for x in ("image", "tts", "audio", "live", "thinking", "embedding")):
+                    names.append(n)
+        except Exception as ex:
+            print(f"   (couldn't list Gemini models: {str(ex)[:80]})")
+
+        def rank(n):
+            ver = [float(x) for x in re.findall(r"(\d+(?:\.\d+)?)", n)[:1]] or [0]
+            return ("lite" not in n, "preview" in n or "exp" in n, -ver[0], n)
+        _MODELS = sorted(set(names), key=rank)[:4] or ["gemini-flash-lite-latest", "gemini-flash-latest"]
+        print(f"   Gemini models: {', '.join(_MODELS)}")
+    return _MODELS
 
 PROMPT = """You tailor a software engineer's resume to one job. STRICT RULES:
 - Never add any skill, tool, company, number, or achievement that is not already in the resume.
@@ -32,21 +56,21 @@ JOB: {title} at {company} ({location})
 
 def _call(prompt, key):
     last = None
-    for model in MODELS:
-        for attempt in range(3):
+    for model in models(key):
+        for attempt in range(2):
             r = requests.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": key, "Content-Type": "application/json"},
                 json={"contents": [{"parts": [{"text": prompt}]}],
                       "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json"}},
-                timeout=90,
+                timeout=45,
             )
             if r.status_code == 200:
                 parts = r.json()["candidates"][0]["content"]["parts"]
                 return json.loads("".join(p.get("text", "") for p in parts))
             last = f"{model}: {r.status_code} {r.text[:200]}"
-            if r.status_code == 429:
-                time.sleep(20 * (attempt + 1))
+            if r.status_code in (429, 500, 503) and attempt == 0:
+                time.sleep(8)
                 continue
             break  # 404 / 400: try next model
     raise RuntimeError(f"Gemini failed: {last}")
