@@ -1,7 +1,11 @@
 # Job Update Bot settings. Edit freely; changes apply on the next run.
 
-max_jobs_per_post: 8          # jobs per category per run; extras go out next run
-delay_between_posts_sec: 5
+# --- Free plan limits (Whapi Sandbox: 1,000 API requests/month) ---
+# Checks run every 5 min, but all new jobs are bundled into ONE post.
+max_jobs_per_post: 12           # jobs in one post; extras go in the next post
+max_posts_per_day: 30           # 30 x 31 days = 930 requests, under the 1,000/month free limit
+min_minutes_between_posts: 30   # wait at least this long between posts
+max_backlog: 60                 # if more jobs pile up, the oldest are skipped
 post_on_first_run: false      # false = first run only remembers current jobs (avoids flooding the channel)
 
 footer: "🔔 Follow this channel for more job updates. Always verify details on the official site before applying."

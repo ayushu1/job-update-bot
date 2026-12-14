@@ -155,6 +155,10 @@ def send_whatsapp(text):
 
 # ---------- main ----------
 
+STATE_PATH = ROOT / "state.json"
+IST = timezone(__import__("datetime").timedelta(hours=5, minutes=30))
+
+
 def load_seen():
     if SEEN_PATH.exists():
         return json.loads(SEEN_PATH.read_text())
@@ -167,6 +171,30 @@ def save_seen(seen):
     SEEN_PATH.write_text(json.dumps(dict(items), indent=0))
 
 
+def load_state():
+    if STATE_PATH.exists():
+        return json.loads(STATE_PATH.read_text())
+    return {}
+
+
+def format_combined(groups, footer):
+    lines = ["🔔 *New Job Updates*", ""]
+    n = 0
+    for cat, jobs in groups:
+        lines.append(f"{cat['emoji']} *{cat['name']}*")
+        for j in jobs:
+            n += 1
+            lines.append(f"{n}. *{clean(j['title'], 90)}*")
+            meta = " · ".join(x for x in [clean(j.get("company"), 50), clean(j.get("location"), 40)] if x)
+            if meta:
+                lines.append(f"   {meta}")
+            lines.append(f"   {j['link']}")
+        lines.append("")
+    if footer:
+        lines.append(footer)
+    return "\n".join(lines).strip()
+
+
 def run():
     cfg = yaml.safe_load(CONFIG_PATH.read_text())
     dry = os.getenv("DRY_RUN") == "1"
@@ -174,12 +202,16 @@ def run():
     first_run = seen is None
     seen = seen or {}
     now = int(time.time())
-    per_post = cfg.get("max_jobs_per_post", 8)
-    posted = 0
+    per_post = cfg.get("max_jobs_per_post", 12)
+    max_per_day = cfg.get("max_posts_per_day", 30)
+    min_gap = cfg.get("min_minutes_between_posts", 30)
+    max_backlog = cfg.get("max_backlog", 60)
 
+    # ---- collect new jobs per category
+    pending = []  # (cat, [jobs])
     for cat in cfg["categories"]:
         print(f"\n== {cat['name']}")
-        fresh = []
+        fresh = {}
         for src in cat["sources"]:
             try:
                 jobs = FETCHERS[src["type"]](src)
@@ -188,40 +220,71 @@ def run():
                 print(f"  {src.get('name', src['type'])}: FAILED ({ex})")
                 continue
             for j in jobs:
-                if not j.get("id") or not j.get("link") or j["id"] in seen:
+                if not j.get("id") or not j.get("link") or j["id"] in seen or j["id"] in fresh:
                     continue
-                if not matches(j, cat.get("include"), cat.get("exclude")):
-                    continue
-                fresh.append(j)
-
-        # de-dupe within this run
-        uniq = {j["id"]: j for j in fresh}
-        fresh = list(uniq.values())
+                if matches(j, cat.get("include"), cat.get("exclude")):
+                    fresh[j["id"]] = j
         print(f"  new matching: {len(fresh)}")
+        pending.append((cat, list(fresh.values())))
 
-        if first_run and not cfg.get("post_on_first_run", False):
-            for j in fresh:
-                seen[j["id"]] = now
-            continue
-
-        batch = fresh[:per_post]
-        if not batch:
-            continue
-        text = format_post(cat, batch, cfg.get("footer", ""))
-        if dry:
-            print("\n----- WOULD POST -----\n" + text + "\n----------------------")
-        else:
-            send_whatsapp(text)
-            time.sleep(cfg.get("delay_between_posts_sec", 5))
-        posted += 1
-        for j in batch:
-            seen[j["id"]] = now
-        # leftovers stay unseen and go out next run
-
-    save_seen(seen)
     if first_run and not cfg.get("post_on_first_run", False):
+        for _, jobs in pending:
+            for j in jobs:
+                seen[j["id"]] = now
+        save_seen(seen)
         print("\nFirst run: saved current jobs as seen, nothing posted. New jobs post from next run.")
-    print(f"\nDone. Posts sent: {posted}  ({datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC)")
+        return
+
+    total = sum(len(j) for _, j in pending)
+    if not total:
+        print("\nNo new jobs. Nothing to post.")
+        return
+
+    # ---- free-plan budget: max posts per day + minimum gap
+    state = load_state()
+    today = datetime.now(IST).strftime("%Y-%m-%d")
+    if state.get("day") != today:
+        state = {"day": today, "posts": 0, "last_post": state.get("last_post", 0)}
+    mins_since = (now - state.get("last_post", 0)) / 60
+    if state["posts"] >= max_per_day:
+        print(f"\n{total} new jobs waiting, but today's limit of {max_per_day} posts is used. They'll go out tomorrow.")
+        return
+    if mins_since < min_gap:
+        print(f"\n{total} new jobs waiting. Last post was {mins_since:.0f} min ago; next post allowed after {min_gap} min.")
+        return
+
+    # ---- pick jobs round-robin across categories so every category gets a turn
+    picked = {id(c): [] for c, _ in pending}
+    queues = [(c, list(js)) for c, js in pending]
+    count = 0
+    while count < per_post and any(q for _, q in queues):
+        for c, q in queues:
+            if q and count < per_post:
+                picked[id(c)].append(q.pop(0))
+                count += 1
+    groups = [(c, picked[id(c)]) for c, _ in pending if picked[id(c)]]
+
+    text = format_combined(groups, cfg.get("footer", ""))
+    if dry:
+        print("\n----- WOULD POST -----\n" + text + "\n----------------------")
+    else:
+        send_whatsapp(text)
+    for _, js in groups:
+        for j in js:
+            seen[j["id"]] = now
+
+    # don't let a huge backlog pile up: drop the oldest leftovers
+    leftovers = [j for _, q in queues for j in q]
+    if len(leftovers) > max_backlog:
+        for j in leftovers[max_backlog:]:
+            seen[j["id"]] = now
+        print(f"  skipped {len(leftovers) - max_backlog} older jobs to keep the backlog small")
+
+    state["posts"] += 1
+    state["last_post"] = now
+    STATE_PATH.write_text(json.dumps(state))
+    save_seen(seen)
+    print(f"\nPosted {count} jobs in 1 message. Posts today: {state['posts']}/{max_per_day}  ({datetime.now(IST):%H:%M} IST)")
 
 
 if __name__ == "__main__":
