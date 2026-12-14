@@ -57,6 +57,14 @@ def score_job(job, cfg, skills, years):
     foreign = [f for f in p.get("foreign_only", []) if f in f" {loc} "]
     if foreign and not any(w in loc for w in ("india", "worldwide", "anywhere", "apac", "asia", "global")):
         loc_ok = False
+    # "Remote" jobs whose description limits them to another country
+    us_only = ["authorized to work in the united states", "authorized to work in the us", "must reside in the u",
+               "must be located in the u", "located in the united states", "based in the united states",
+               "us-based", "u.s.-based", "within the united states", "anywhere in the us", "us only", "usa only",
+               "pay range", "salary range for this role", "us work authorization", "eligible to work in the u",
+               "canada only", "must be based in europe", "within the eu", "uk only"]
+    if loc_ok and "india" not in loc and any(k in desc for k in us_only) and "india" not in desc:
+        loc_ok = False
     if not loc_ok and not visa:
         return None, "location"
 
