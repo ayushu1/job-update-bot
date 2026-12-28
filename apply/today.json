@@ -1,5 +1,25 @@
 {
-"jobs": [],
-"tailored": 0,
+"jobs": [
+{
+"title": "Software Engineer 3, Enterprise Advanced",
+"company": "Mongodb",
+"location": "Gurugram",
+"link": "https://www.mongodb.com/careers/job/?gh_jid=8358109",
+"score": 7,
+"source": "Greenhouse",
+"fit_reason": "The candidate has strong full-stack and system design experience with TypeScript and Node.js.",
+"missing": [
+"Java",
+"Go",
+"Kubernetes",
+"Distributed systems experience"
+],
+"req_years": 4,
+"bucket": "india",
+"found_at": "09:27 PM",
+"posted_at": 1798473230
+}
+],
+"tailored": 1,
 "day": "2026-12-28"
 }
