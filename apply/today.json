@@ -1,5 +1,25 @@
 {
-"jobs": [],
-"tailored": 0,
+"jobs": [
+{
+"title": "Founding Software Engineer",
+"company": "Neuroscale AI",
+"location": "Remote",
+"link": "https://remoteOK.com/remote-jobs/remote-founding-software-engineer-neuroscale-ai-1139578",
+"score": 13,
+"source": "RemoteOK",
+"fit_reason": "The candidate has strong full-stack TypeScript, React, and system design experience building dashboards and collaboration tools.",
+"missing": [
+"OpenSearch",
+"LLM agents",
+"MCP servers",
+"oRPC"
+],
+"req_years": null,
+"bucket": "remote",
+"found_at": "09:33 PM",
+"posted_at": null
+}
+],
+"tailored": 1,
 "day": "2026-12-30"
 }
